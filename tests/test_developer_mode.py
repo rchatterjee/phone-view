@@ -35,6 +35,19 @@ class DeveloperModeTests(unittest.IsolatedAsyncioTestCase):
         await self.monitor.check(self.phone)
         self.assertEqual(self.service.send_recv_plist.await_count, 2)
 
+    async def test_user_reveal_works_while_enabled(self):
+        # Status can read on while Settings still hides the entry.
+        self.phone.get_value.return_value = True
+        self.assertTrue(await self.monitor.check(self.phone, retry_reveal=True))
+        self.service.send_recv_plist.assert_awaited_once_with({"action": 0})
+        self.assertEqual(self.monitor.snapshot()["state"], "enabled")
+        self.assertEqual(self.monitor.snapshot()["reveal"], "revealed")
+
+    async def test_reveal_on_locked_phone_reports_failed(self):
+        self.phone.start_lockdown_service.side_effect = Exception("PasswordProtected")
+        await self.monitor.check(self.phone, retry_reveal=True)
+        self.assertEqual(self.monitor.reveal, "failed")
+
     async def test_unknown_status_does_not_assume_off_or_reveal(self):
         for value in [None, "false", {}, 2]:
             self.phone.get_value.return_value = value

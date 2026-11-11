@@ -53,24 +53,36 @@ class DeveloperModeMonitor:
                 self.reveal = "not_requested"
                 self._reveal_attempted = False
                 self.message = "Developer Mode is enabled."
+                if retry_reveal:
+                    # Asked for by the user: the status can read on while the
+                    # Settings entry is still hidden.
+                    await self._reveal(lockdown)
                 return True
             self.state = "disabled"
             self.message = "Enable Developer Mode on the iPhone using the steps below."
             if retry_reveal or not self._reveal_attempted:
                 self._reveal_attempted = True
-                service = None
-                try:
-                    service = await asyncio.wait_for(lockdown.start_lockdown_service(AmfiService.SERVICE_NAME), 5)
-                    response = await asyncio.wait_for(service.send_recv_plist(
-                        {"action": AmfiService.DEVELOPER_MODE_REVEAL}), 5)
-                    self.reveal = "revealed" if isinstance(response, dict) and response.get("success") is True else "failed"
-                except Exception:
-                    self.reveal = "failed"
-                finally:
-                    if service is not None:
-                        with suppress(Exception):
-                            await asyncio.wait_for(service.close(), 2)
+                await self._reveal(lockdown)
             return False
+
+    async def _reveal(self, lockdown):
+        """Ask AMFI to show Settings -> Privacy & Security -> Developer Mode.
+
+        Only reveals the entry; never turns Developer Mode on. iOS refuses
+        while the phone is locked.
+        """
+        service = None
+        try:
+            service = await asyncio.wait_for(lockdown.start_lockdown_service(AmfiService.SERVICE_NAME), 5)
+            response = await asyncio.wait_for(service.send_recv_plist(
+                {"action": AmfiService.DEVELOPER_MODE_REVEAL}), 5)
+            self.reveal = "revealed" if isinstance(response, dict) and response.get("success") is True else "failed"
+        except Exception:
+            self.reveal = "failed"
+        finally:
+            if service is not None:
+                with suppress(Exception):
+                    await asyncio.wait_for(service.close(), 2)
 
     async def check_usb(self, serial=None, *, retry_reveal=False):
         lockdown = None

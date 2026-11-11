@@ -63,6 +63,28 @@
       <div id="setup-buttons" class="buttons"></div>
     </section>
 
+    <details id="phone-help">
+      <summary>How to connect a phone (and disconnect it afterwards)</summary>
+      <p class="hint">The phone owner does every step on their own phone. Nothing works until they unlock it and tap Allow or Trust, and unplugging the cable ends everything.</p>
+      <h3>Android: USB debugging</h3>
+      <ol>
+        <li><strong>Settings → About phone</strong>: tap <strong>Build number</strong> 7 times and enter the PIN. (Samsung: <em>Software information</em>; Xiaomi: <em>MIUI/HyperOS version</em>.)</li>
+        <li><strong>Settings → System → Developer options</strong>: turn on <strong>USB debugging</strong>. (Xiaomi: also <em>USB debugging (Security settings)</em>, or taps are ignored.)</li>
+        <li>Plug in with a <strong>data</strong> cable and unlock the phone.</li>
+        <li>On <strong>Allow USB debugging?</strong> leave <em>Always allow from this computer</em> <strong>unticked</strong>, then tap <strong>Allow</strong>.</li>
+      </ol>
+      <h3>iPhone: Trust and Developer Mode</h3>
+      <ol>
+        <li>Plug in, unlock, tap <strong>Trust</strong> and enter the passcode.</li>
+        <li>iOS 16 or later: <strong>Settings → Privacy &amp; Security → Developer Mode</strong> → on → <strong>Restart</strong>. After the restart, unlock, tap <strong>Turn On</strong>, enter the passcode.</li>
+      </ol>
+      <h3>After the session</h3>
+      <ol>
+        <li>Android: <strong>Developer options → Revoke USB debugging authorizations</strong>, then turn USB debugging off.</li>
+        <li>iPhone: <strong>Settings → General → Transfer or Reset iPhone → Reset → Reset Location &amp; Privacy</strong> (forgets trusted computers; erases no data), then turn Developer Mode off.</li>
+      </ol>
+    </details>
+
     <details id="settings-box" hidden>
       <summary>Stream settings</summary>
       <form id="settings-form"></form>

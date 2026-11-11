@@ -109,6 +109,10 @@ const SETUP_LABELS = {
   mount_ddi: 'Retry disk image mount', start_wda: 'Start WebDriverAgent',
   use_screenshots: 'Use screenshots instead', retry_stream: 'Retry live video stream',
 };
+const REVEAL_NOTES = {
+  revealed: ' The setting was revealed: close and reopen Settings → Privacy & Security.',
+  failed: ' Could not reveal the setting. Unlock the iPhone, keep it on the home screen, and try again.',
+};
 
 // Screenshot order: move `id` to just before (or after) `targetId`. Unknown ids leave it unchanged.
 function reorderIds(ids, id, targetId, after) {
@@ -316,6 +320,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   const placeholder = $('placeholder'), deviceEl = $('device'), errorEl = $('error'), noteEl = $('note');
   const feedback = $('feedback'), metricsEl = $('metrics'), controlMode = $('control-mode');
   const navEl = $('nav'), commandsEl = $('commands'), textForm = $('text-form'), textInput = $('text-input');
+  let helpShown = false;
   const setupEl = $('setup'), setupStatus = $('setup-status'), devGuide = $('devmode-guide');
   const setupButtons = $('setup-buttons'), settingsBox = $('settings-box'), settingsForm = $('settings-form');
   const reconnectBtn = $('reconnect');
@@ -384,6 +389,8 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
     } else {
       deviceEl.textContent = msg.platform === 'none' ? 'No phone connected' : 'Waiting for the phone…';
     }
+    // Show the connection steps until a phone is ready (once; the user can close them).
+    if (!d && !helpShown) { $('phone-help').open = true; helpShown = true; }
     errorEl.hidden = !msg.error; errorEl.textContent = msg.error || '';
     const note = msg.note || null;
     noteEl.hidden = !note; noteEl.textContent = note || '';
@@ -686,14 +693,18 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   function renderSetup() {
     const dm = status.developer_mode;
     const actions = caps.setup.filter(a => SETUP_LABELS[a]);
-    const showDev = status.platform === 'ios' && dm && ['disabled', 'unknown'].includes(dm.state);
+    const ios = status.platform === 'ios' && dm;
+    const showDev = ios && ['disabled', 'unknown'].includes(dm.state);
+    // Reveal stays available while Developer Mode reads on: its Settings entry can still be hidden.
+    const showReveal = showDev || (ios && dm.state === 'enabled');
     const others = actions.filter(a => !a.startsWith('developer_mode'));
-    setupEl.hidden = !(showDev || others.length);
+    setupEl.hidden = !(showReveal || others.length);
     devGuide.hidden = !(showDev && dm.state === 'disabled');
-    setupStatus.textContent = dm && status.platform === 'ios'
-      ? `Developer Mode: ${dm.state}. ${dm.message || ''}` + (dm.reveal === 'revealed' ? ' The setting was revealed; reopen Settings.' : '')
+    setupStatus.textContent = ios
+      ? `Developer Mode: ${dm.state}. ${dm.message || ''}` + (REVEAL_NOTES[dm.reveal] || '')
       : '';
-    const visible = actions.filter(a => showDev || !a.startsWith('developer_mode'));
+    const visible = actions.filter(a => !a.startsWith('developer_mode') || showDev
+                                        || (showReveal && a === 'developer_mode_reveal'));
     const key = visible.join(',');
     if (setupButtons.dataset.key !== key) {
       setupButtons.dataset.key = key;
